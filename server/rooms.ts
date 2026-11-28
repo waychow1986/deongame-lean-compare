@@ -49,6 +49,8 @@ export interface RoomOptions {
 export type XiangqiDealControl = { red: HiddenLayout; black: HiddenLayout; botSeed?: number };
 
 const LONG_POLL_MAX_MS = 20000;
+/** 每个用户同时挂起的长轮询上限；超出时最早的一个立即答复（技术方案“SLO、限制”） */
+export const LONG_POLL_PER_USER = 4;
 
 /** 可复现的随机（只用于发牌控制给出 botSeed 时） */
 export function seededRandom(seed: number): (n: number) => number {
@@ -70,6 +72,8 @@ export class RoomManager {
   private userRoom = new Map<number, string>();
   private lobbyVersion = 1;
   private lobbyWaiters = new Set<() => void>();
+  /** 每个用户挂起中的长轮询，按挂起先后排列 */
+  private userWaiters = new Map<number, (() => void)[]>();
 
   constructor(private readonly settlement: Settlement, private readonly opts: RoomOptions) {}
 
@@ -100,21 +104,31 @@ export class RoomManager {
     return { version: this.lobbyVersion, rooms };
   }
 
-  async waitLobby(sinceVersion: number | undefined, waitMs: number): Promise<LobbyResponse> {
+  async waitLobby(userId: number, sinceVersion: number | undefined, waitMs: number): Promise<LobbyResponse> {
     if (sinceVersion === undefined || waitMs <= 0 || this.lobbyVersion > sinceVersion) return this.lobby();
-    await this.wait(this.lobbyWaiters, Math.min(waitMs, LONG_POLL_MAX_MS));
+    await this.wait(userId, this.lobbyWaiters, Math.min(waitMs, LONG_POLL_MAX_MS));
     return this.lobby();
   }
 
-  private wait(set: Set<() => void>, ms: number): Promise<void> {
+  private wait(userId: number, set: Set<() => void>, ms: number): Promise<void> {
     return new Promise((resolve) => {
       const done = () => {
         clearTimeout(timer);
         set.delete(done);
+        const list = this.userWaiters.get(userId);
+        if (list) {
+          const i = list.indexOf(done);
+          if (i !== -1) list.splice(i, 1);
+          if (!list.length) this.userWaiters.delete(userId);
+        }
         resolve();
       };
       const timer = setTimeout(done, ms);
       set.add(done);
+      const list = this.userWaiters.get(userId) ?? [];
+      list.push(done);
+      this.userWaiters.set(userId, list);
+      if (list.length > LONG_POLL_PER_USER) list[0]();
     });
   }
 
@@ -256,7 +270,7 @@ export class RoomManager {
   async waitState(roomId: string, user: SessionUser, sinceVersion: number | undefined, waitMs: number): Promise<RoomView> {
     const room = this.requireMember(roomId, user);
     if (sinceVersion !== undefined && waitMs > 0 && room.version <= sinceVersion) {
-      await this.wait(room.waiters, Math.min(waitMs, LONG_POLL_MAX_MS));
+      await this.wait(user.id, room.waiters, Math.min(waitMs, LONG_POLL_MAX_MS));
     }
     return this.view(this.requireMember(roomId, user), user.id);
   }

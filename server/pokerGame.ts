@@ -72,14 +72,19 @@ export class PokerGame {
   private decks: string[][] = [];
   private balances = new Map<number, number>();
   private disposed = false;
+  /** 真人加入顺序（H-07：房主离开后最早加入的真人成为新房主） */
+  private joinOrder = new Map<number, number>();
+  private joinSeq = 0;
 
   constructor(private readonly room: Room, private readonly opts: PokerOptions) {
+    for (const s of room.seats) if (s.userId !== null) this.joinOrder.set(s.userId, this.joinSeq++);
     this.refreshBalances();
   }
 
   // ---------- 座位 ----------
 
   addPlayer(seat: Seat): void {
+    if (seat.userId !== null) this.joinOrder.set(seat.userId, this.joinSeq++);
     this.room.seats.push(seat);
     this.room.seats.sort((a, b) => a.seat - b.seat);
     this.refreshBalances();
@@ -106,8 +111,10 @@ export class PokerGame {
       folded = true;
     }
     this.room.seats = this.room.seats.filter((s) => s.userId !== userId);
+    this.joinOrder.delete(userId);
     if (this.room.hostUserId === userId) {
-      const next = this.room.seats.find((s) => !s.isBot);
+      const order = (s: Seat) => this.joinOrder.get(s.userId as number) ?? Number.MAX_SAFE_INTEGER;
+      const next = this.room.seats.filter((s) => !s.isBot).sort((a, b) => order(a) - order(b))[0];
       if (next) {
         this.room.hostUserId = next.userId as number;
         this.room.hostUsername = next.username;
@@ -145,10 +152,22 @@ export class PokerGame {
     if (this.handStatus === 'in-hand' || this.settling) throw new AppError(409, 'HAND_IN_PROGRESS', '一手牌进行中');
   }
 
+  /**
+   * 关闭房间（已没有真人）。一手牌还在进行时（只剩电脑未弃牌），这手牌不会再打完：
+   * 离开的真人都已按弃牌处理，其净输赢就是负的已投入额，在此结算（FR-R02、H-15）。
+   */
   dispose(): void {
     this.disposed = true;
     if (this.nextTimer) clearTimeout(this.nextTimer);
     if (this.botTimer) clearTimeout(this.botTimer);
+    const h = this.hand;
+    if (this.handStatus === 'in-hand' && h) {
+      this.handStatus = 'waiting';
+      const changes = h.players
+        .filter((p) => p.userId !== null && p.committed > 0)
+        .map((p) => ({ userId: p.userId as number, net: -p.committed, seat: p.seat }));
+      if (changes.length) void this.settle(changes, false);
+    }
   }
 
   // ---------- 一手牌 ----------
@@ -417,12 +436,12 @@ export class PokerGame {
     void this.settle(net.filter((x) => x.userId !== null).map((x) => ({ userId: x.userId as number, net: x.net, seat: x.seat })));
   }
 
-  private async settle(changes: { userId: number; net: number; seat: number }[]): Promise<void> {
+  private async settle(changes: { userId: number; net: number; seat: number }[], updateLastHand = true): Promise<void> {
     for (let attempt = 1; attempt <= 4; attempt++) {
       try {
         const balances = await this.opts.settlement.settleChips(changes.map((c) => ({ userId: c.userId, net: c.net })));
         for (const [k, v] of balances) this.balances.set(k, v);
-        if (this.lastHand) {
+        if (updateLastHand && this.lastHand) {
           for (const n of this.lastHand.net) {
             const c = changes.find((x) => x.seat === n.seat);
             if (c) n.balance = balances.get(c.userId) ?? null;

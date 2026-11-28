@@ -218,3 +218,45 @@ describe('电脑玩家与中途加入（AC-18）', () => {
     }
   });
 });
+
+describe('离开房间的结算（FR-R02、H-15）', () => {
+  async function chipsEventually(c: Client, expected: number) {
+    const end = Date.now() + 10000;
+    let v = await chips(c);
+    while (v !== expected && Date.now() < end) {
+      await new Promise((r) => setTimeout(r, 100));
+      v = await chips(c);
+    }
+    return v;
+  }
+
+  it('一名真人加两名电脑：投入后离开，余额减少投入额', async () => {
+    const a = await registerAndLogin(s.url, uname('lv'));
+    const roomId = (await a.post('/api/rooms', { game: 'poker' })).body.roomId;
+    await a.post(`/api/rooms/${roomId}/poker/bots`, {});
+    await a.post(`/api/rooms/${roomId}/poker/bots`, {});
+    const st = (await a.post(`/api/rooms/${roomId}/poker/start`, {})).body.poker;
+    // 三人：座位 0 庄家，翻牌前先行动
+    expect(st.toActSeat).toBe(0);
+    expect((await act(a, roomId, 'raise', 100)).status).toBe(200);
+    const left = await a.post(`/api/rooms/${roomId}/leave`, {});
+    expect(left.body.result.folded).toBe(true);
+    expect(await chipsEventually(a, 900)).toBe(900);
+  });
+
+  it('小盲与大盲都离开后，剩下未投入的玩家赢得全部底池', async () => {
+    const { clients: [a, b, c], roomId } = await table(3);
+    const st = (await a.post(`/api/rooms/${roomId}/poker/start`, {})).body.poker;
+    expect(st).toMatchObject({ dealerSeat: 0, smallBlindSeat: 1, bigBlindSeat: 2, toActSeat: 0 });
+    await b.post(`/api/rooms/${roomId}/leave`, {});
+    await c.post(`/api/rooms/${roomId}/leave`, {});
+    // 结算后只剩一人，房间回到等待状态，上一手结果仍可见
+    const fin = await waitState(a, roomId, (x) => x.poker.lastHand?.handNumber === 1 && x.poker.lastHand.net[0].balance !== null);
+    expect(fin.poker.lastHand.potResults).toEqual([{ amount: 30, winners: [{ seat: 0, username: expect.any(String), amount: 30 }] }]);
+    expect(fin.poker.lastHand.net.reduce((sum: number, x: { net: number }) => sum + x.net, 0)).toBe(0);
+    expect(await chips(a)).toBe(1030);
+    expect(await chips(b)).toBe(990);
+    expect(await chips(c)).toBe(980);
+    await leaveAll([a], roomId);
+  });
+});

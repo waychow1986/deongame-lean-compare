@@ -117,8 +117,10 @@ export function computePots(contribs: Contribution[]): Pot[] {
   if (total > distributed) {
     if (pots.length) pots[pots.length - 1].amount += total - distributed;
     else {
-      const all = contribs.map((c) => c.seat).sort((a, b) => a - b);
-      pots.push({ amount: total - distributed, eligibleSeats: all });
+      // 未弃牌者都没有投入（例如两盲离开后）：未弃牌者仍有资格争夺
+      const notFolded = contribs.filter((c) => !c.folded);
+      const eligible = (notFolded.length ? notFolded : contribs).map((c) => c.seat).sort((a, b) => a - b);
+      pots.push({ amount: total - distributed, eligibleSeats: eligible });
     }
   }
   return pots;

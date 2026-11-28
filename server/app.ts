@@ -247,7 +247,7 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
   };
 
   app.get<{ Querystring: { sinceVersion?: number; waitMs?: number } }>('/api/lobby', { preHandler: requireAuth, schema: pollSchema }, async (req) =>
-    rooms.waitLobby(req.query.sinceVersion, req.query.waitMs ?? 0));
+    rooms.waitLobby(req.user!.id, req.query.sinceVersion, req.query.waitMs ?? 0));
 
   const layoutSchema = { type: 'object', additionalProperties: { type: 'string' } };
   app.post<{ Body: { game: 'xiangqi' | 'poker'; mode?: 'pvp' | 'pve'; dealControl?: { red: Record<string, string>; black: Record<string, string>; botSeed?: number } } }>(

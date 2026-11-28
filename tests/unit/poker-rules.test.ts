@@ -87,4 +87,15 @@ describe('边池分配', () => {
     const res = distributePots([{ amount: 30, eligibleSeats: [3] }], new Map(), [3]);
     expect(res[0].winners).toEqual([{ seat: 3, amount: 30 }]);
   });
+
+  it('未弃牌者投入为 0 时仍有资格：两盲弃牌后剩下的玩家赢得全部底池', () => {
+    const pots = computePots([
+      { seat: 0, committed: 0, folded: false },
+      { seat: 1, committed: 10, folded: true },
+      { seat: 2, committed: 20, folded: true },
+    ]);
+    expect(pots).toEqual([{ amount: 30, eligibleSeats: [0] }]);
+    const res = distributePots(pots, new Map(), [1, 2, 0]);
+    expect(res[0].winners).toEqual([{ seat: 0, amount: 30 }]);
+  });
 });
