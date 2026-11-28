@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test';
+import { registerAndLogin, shot, username } from './helpers.js';
+
+test('注册、登录、错误提示与未登录跳转', async ({ page }, info) => {
+  await page.goto('/lobby');
+  await expect(page).toHaveURL(/\/login$/);
+  const name = username(info, 'a');
+  await registerAndLogin(page, name);
+  await expect(page.getByRole('status', { name: '我的积分' })).toHaveText('1000');
+  await expect(page.getByRole('status', { name: '我的筹码' })).toHaveText('1000');
+  await shot(page, info, 'lobby');
+  await page.getByRole('button', { name: '退出登录' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole('textbox', { name: '用户名' }).fill(name);
+  await page.getByLabel('密码').fill('wrong');
+  await page.getByRole('button', { name: '登录' }).click();
+  await expect(page.getByRole('alert')).toHaveText('用户名或密码错误');
+  await page.getByRole('link', { name: '注册新账号' }).click();
+  await page.getByRole('textbox', { name: '用户名' }).fill(name);
+  await page.getByLabel('密码').fill('x');
+  await page.getByRole('button', { name: '注册' }).click();
+  await expect(page.getByRole('alert')).toHaveText('用户名已被占用');
+});
+
+test('两个浏览器会话：建象棋联机房、另一方在大厅看到并加入，轮流走棋并同步', async ({ browser }, info) => {
+  const ctxA = await browser.newContext({ ...info.project.use });
+  const ctxB = await browser.newContext({ ...info.project.use });
+  const a = await ctxA.newPage();
+  const b = await ctxB.newPage();
+  const nameA = username(info, 'h');
+  await registerAndLogin(a, nameA);
+  await registerAndLogin(b, username(info, 'j'));
+  await a.getByRole('button', { name: '创建象棋联机房间' }).click();
+  await expect(a.getByRole('status', { name: '对局状态' })).toHaveText('等待对手加入');
+  const item = b.getByRole('list', { name: '房间列表' }).getByRole('listitem').filter({ hasText: `房主：${nameA}` });
+  await expect(item).toContainText('中国象棋盲棋');
+  await expect(item).toContainText('1/2 人');
+  await item.getByRole('button', { name: '加入' }).click();
+  await expect(b.getByRole('status', { name: '对局状态' })).toHaveText('轮到对方走棋');
+  await expect(a.getByRole('status', { name: '对局状态' })).toHaveText('轮到你走棋');
+  const board = a.getByRole('grid', { name: '棋盘' });
+  await expect(board.getByRole('button', { name: 'e0 红帅' })).toBeVisible();
+  await expect(board.getByRole('button', { name: 'b0 红方暗子' })).toBeVisible();
+  await board.getByRole('button', { name: 'b0 红方暗子' }).click();
+  await board.getByRole('button', { name: 'c2 空' }).click();
+  await expect(board.getByRole('button', { name: /^c2 红/ })).toBeVisible();
+  await expect(b.getByRole('grid', { name: '棋盘' }).getByRole('button', { name: /^c2 红(车|马|相|仕|炮|兵)$/ })).toBeVisible();
+  await expect(b.getByRole('status', { name: '对局状态' })).toHaveText('轮到你走棋');
+  await shot(b, info, 'xiangqi-black');
+  await b.getByRole('button', { name: '认输' }).click();
+  await expect(a.getByRole('status', { name: '对局状态' })).toContainText('红方胜');
+  await expect(a.getByRole('status', { name: '对局状态' })).toContainText('积分 +10（1010）');
+  await a.getByRole('button', { name: '离开房间' }).click();
+  await expect(a.getByRole('status', { name: '我的积分' })).toHaveText('1010');
+  await ctxA.close();
+  await ctxB.close();
+});
