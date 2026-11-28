@@ -1,0 +1,5 @@
+# 只读诊断（2026-11-28T11:44Z）：GET $AIDH_SERVICE_WEB_URL/ 与 /assets/index-Ds34I7Dz.js（被测版本 c7ee937398da86c92108a9a33035aa3f325523b6 的前端包，与上一轮同名同内容）中登录后与打开大厅时的跳转逻辑摘录
+if(n&&(s||e===`/`))return p(n.currentRoomId?`/rooms/${n.currentRoomId}`:`/lobby`),null;
+onLoggedIn:e=>{a(null),r(e),p(e.currentRoomId?`/rooms/${e.currentRoomId}`:`/lobby`)}
+n&&n.currentRoomId&&e===`/lobby`?(p(`/rooms/${n.currentRoomId}`),null)
+# 含义：已登录用户有所在房间（currentRoomId）时，登录后进入 /rooms/<房间>，打开 /lobby 也会转到房间页（符合规格 FR-R04“重新登录后回到该对局”）。
