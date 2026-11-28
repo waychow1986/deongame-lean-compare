@@ -1,0 +1,30 @@
+{
+  "schemaVersion" : 1,
+  "cases" : [ {
+    "id" : "SMK-001",
+    "title" : "注册登录后创建象棋盲棋联机房间，另一玩家从大厅加入，双方各走一步，认输后积分 ±10",
+    "path" : "SMK-001",
+    "source" : {
+      "deliveryId" : "DLV-20261128-DF8BF30E3C5E",
+      "scenario" : "TS-08"
+    },
+    "lastRun" : {
+      "seconds" : 8,
+      "deliveryId" : "DLV-20261128-DF8BF30E3C5E",
+      "at" : "2026-11-28T10:18:39.000943600Z"
+    }
+  }, {
+    "id" : "SMK-002",
+    "title" : "创建德州扑克房间并加入电脑玩家，打完一手，余额按净输赢结算",
+    "path" : "SMK-002",
+    "source" : {
+      "deliveryId" : "DLV-20261128-DF8BF30E3C5E",
+      "scenario" : "TS-60"
+    },
+    "lastRun" : {
+      "seconds" : 10,
+      "deliveryId" : "DLV-20261128-DF8BF30E3C5E",
+      "at" : "2026-11-28T10:18:56.301926500Z"
+    }
+  } ]
+}

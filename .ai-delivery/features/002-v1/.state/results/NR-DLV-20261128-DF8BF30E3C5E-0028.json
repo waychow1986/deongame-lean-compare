@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "stepId": "S17",
+  "result": "needs-answer",
+  "summary": "没有复现，也没有改代码：Pod web-8c55b99bd-dlz4n 停在 Pending，说明容器始终没有启动（调度、资源配额或镜像拉取阶段），平台也确认还没有任何服务日志；上一次测试环境部署成功（G3 NR-0025）之后，只有 S16 改了 server/app.ts、pokerGame.ts、rooms.ts 三个文件，Dockerfile、docs/deployment.json 与开发者命令都没有变，仓库里也没有能决定调度、资源请求或镜像拉取的配置，所以找不到属于本交付代码的根因，没有按猜测去修。复现方面：Agent Pod 无法查看测试环境命名空间的 Pod 事件，无法复现 Pending，所以没有修改前失败、修改后通过的两次复现测试结果。本次实际运行：lint 与 typecheck 通过；npm run build 通过（约 2 秒）；全量 npm run test:unit 通过（7 个文件、51 个用例，约 3.5 秒）。全量 npm run test:integration 失败（4 个文件的 beforeAll 都报 HookTimeoutError，60 秒超时，31 个用例被跳过，约 121 秒）：本 Pod 能解析 dev 数据库的域名，但连不上 5432 端口（11:20 与 11:25 UTC 两次 TCP 探测都失败），在本地启动构建产物时也一直停在等数据库，/healthz 没有响应，这是会话环境的网络问题。顺带发现一处与 Pending 无关的问题：数据库连不上时，waitForDb 里的查询会一直挂起，不会按设计重试后报错退出；这与本次缺陷无关，所以没有改。本次没有新写或改动端到端用例，既有端到端用例按要求没有运行。",
+  "asks": [
+    {
+      "kind": "decide",
+      "category": "technical",
+      "question": "测试环境中服务 web 的 Pod 停在 Pending（容器从未启动、没有日志），本交付自上次部署成功以来没有改动镜像构建或部署声明，仓库内也没有能导致 Pending 的配置。请查看命名空间 cand-{deliveryShortId} 中该 Pod 的事件（FailedScheduling / 资源配额不足 / 镜像拉取失败 / 旧版本 Pod 仍占用配额），决定如何处理。另外，本 Agent Pod 连不上 dev 数据库的 5432 端口，集成测试无法在会话内验证，也请一并确认依赖网络是否正常。",
+      "recommended": "按平台或环境问题处理：排查并清理调度、配额或镜像拉取方面的原因后，用当前提交（未改代码）重新部署测试环境；同时恢复 Agent Pod 与开发者检查到 dev 数据库的连通，平台在最终提交上重跑全量集成测试。",
+      "alternatives": [
+        "如果 Pod 事件显示是本交付造成的（例如镜像构建产物有问题），把事件原文作为缺陷说明退回本步骤，按事件定位根因后修复",
+        "改为在 docs/deployment.json 中调整服务配置后重新部署（需要先确认部署声明支持相应字段）"
+      ]
+    }
+  ],
+  "outputs": []
+}

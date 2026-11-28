@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "stepId": "S10",
+  "result": "done",
+  "summary": "修复了代码审查退回的 4 个问题：真人离开后房间关闭时按负的已投入额结算筹码；未弃牌但投入为 0 的玩家有资格赢下底池；德扑房主离开后交给最早加入的真人；大厅与房间长轮询每用户最多同时挂起 4 个，超出时最早的一个立即答复。测试情况：新写复现测试 6 项（单元 4、集成 2），修改前运行全部失败，修改后全部通过；lint、typecheck、build 通过；全量单元测试 47 项、集成测试 30 项全部通过（共约 5 秒）。本次没有界面改动，未新写或改动端到端用例；既有端到端用例按规定未运行，留给 G3 的独立测试验证。",
+  "asks": [],
+  "outputs": [
+    "server/pokerGame.ts",
+    "server/rooms.ts",
+    "server/app.ts",
+    "shared/poker.ts",
+    "tests/unit/rooms.test.ts",
+    "tests/unit/poker-rules.test.ts",
+    "tests/integration/poker.test.ts",
+    ".ai-delivery/features/002-v1/reports/implementation.md"
+  ]
+}

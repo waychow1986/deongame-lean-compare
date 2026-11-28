@@ -1,0 +1,9 @@
+# 服务日志摘要（QA_SERVICE_LOGS_DIR/logs.jsonl，status=ok，gaps=[]，覆盖 11:38:47Z～11:43:44Z；本轮执行 11:34:45Z～11:43:33Z）
+# 全部 2420 条均为 info 级请求日志，无 error/warn，无 5xx（200:2257 201:126 401:8 409:7 422:6 204:5 404:5 403:4 304:2）
+# userId=609 的人机象棋对局（时间与请求模式对应 TS-36）：
+#   11:38:47Z～11:40:33Z 日志内共 176 次 POST /api/rooms/:roomId/xiangqi/move，全部 200；
+#   每步之间一次约 598ms 的长轮询 GET state（电脑行动），累计约 105 秒；对局开始于日志覆盖范围之前。
+#   最后一条走棋 11:40:33.589Z 返回 200 后，没有再读取对局状态，紧接 GET /api/me 与 POST leave（脚本的清理步骤）。
+# 对照锁定脚本 runtime/qa/s_xiangqi.js 中 TS-36：循环 `while (guard++ < 400)`，循环结束后对局未结束则抛出 TimeoutSkip('game not finished')；
+#   若是等待上限用尽，waitState 会先发一次 GET state 再检查上限，日志中最后一步之后没有这次请求，
+#   因此本轮是脚本自设的 400 步上限先到，测试计划的 300 秒测试等待上限（按约 0.6 秒/步累计约 240 秒）尚未用尽。

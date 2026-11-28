@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "stepId": "S8",
+  "result": "done",
+  "summary": "技术方案：单个 Node 22/TypeScript 服务（Fastify + React SPA，服务端权威、按观看者裁剪隐藏信息、长轮询同步、房间状态在内存单实例）+ PostgreSQL 容器依赖（账号、会话、积分、筹码）；写出字段级接口契约、数据模型、可测性约定（含经机密把门的发牌控制）、依赖声明与 SCRAM 探测脚本、部署声明与错误日志规则；网关长连接支持列为待验证假设 A-1，方案已内置不依赖其答案的做法。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/002-v1/design.md",
+    ".ai-delivery/features/002-v1/runtime/deployment.json",
+    "docs/dependencies.json",
+    "docs/probes/game-db.sh",
+    "docs/deployment.json",
+    ".ai-delivery/features/002-v1/.state/results/NR-DLV-20261128-DF8BF30E3C5E-0005.json"
+  ]
+}

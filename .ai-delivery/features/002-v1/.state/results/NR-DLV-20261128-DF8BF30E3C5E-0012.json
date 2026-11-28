@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "stepId": "S10",
+  "result": "done",
+  "summary": "批次 1 已实现 AC-1～AC-19（项目骨架、账号与会话、大厅与房间长轮询、象棋盲棋规则/对局/电脑/积分结算、德州扑克规则/边池/电脑/筹码结算、视图裁剪、React 网页、Dockerfile）；lint、typecheck、build 通过；单元测试 43 项、集成测试 28 项（连 game-db dev 实例）全部通过，合计约 5 秒；新写的端到端用例 4 个 × desktop/mobile 共 8 个全部通过（约 6 秒，首轮德扑用例因测试等待竞态失败，修正用例后通过），并在 localhost 截图自查；无既有端到端用例，未运行任何既有用例；Pod 无 Docker 守护进程，镜像构建未在会话中验证；仓库未配置 git 身份，按 Agent Pod 说明未自行提交，由平台提交；部分测试与实现同批编写，未逐条先观察到失败。",
+  "asks": [
+    {
+      "kind": "decide",
+      "category": "business",
+      "question": "德州扑克房主离开房间后，谁可以开始下一手、添加或移除电脑？规格与技术方案只写了“房主”可以执行，未写房主离开后的处理。",
+      "recommended": "房主身份自动交给座位号最小的另一名真人玩家（当前实现按此暂定）",
+      "alternatives": [
+        "房主离开即关闭房间，其他玩家回到大厅",
+        "不转移房主，房间内其余玩家只能在自动下一手机制下继续，无法再添加或移除电脑"
+      ]
+    }
+  ],
+  "outputs": [
+    "package.json",
+    "package-lock.json",
+    "Dockerfile",
+    ".dockerignore",
+    ".gitignore",
+    "eslint.config.js",
+    "tsconfig.base.json",
+    "tsconfig.json",
+    "tsconfig.server.json",
+    "tsconfig.web.json",
+    "vite.config.ts",
+    "vitest.unit.config.ts",
+    "vitest.integration.config.ts",
+    "playwright.config.ts",
+    "scripts/copy-migrations.mjs",
+    "shared",
+    "server",
+    "web",
+    "tests/unit",
+    "tests/integration",
+    "e2e",
+    ".ai-delivery/features/002-v1/reports/implementation.md"
+  ]
+}
