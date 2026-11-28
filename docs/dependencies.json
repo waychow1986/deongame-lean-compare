@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 3,
+  "dependencies": [
+    {
+      "name": "game-db",
+      "kind": "postgresql",
+      "purpose": "保存账号（用户名、密码哈希）、登录会话、象棋积分与德州扑克筹码余额；服务启动时自动执行迁移。集成测试与端到端测试按 schema 隔离共用 dev 实例。",
+      "recommendation": {
+        "form": "container",
+        "reason": "开源 PostgreSQL，单库单应用、数据量很小，平台以容器运行最简单；项目没有记录客户对云数据库的偏好。"
+      },
+      "realInstance": { "dev": true, "test": true },
+      "access": {
+        "fields": [
+          { "name": "ADDRESS", "purpose": "数据库地址", "target": true, "example": "<主机名>:<端口>" },
+          { "name": "DATABASE", "purpose": "数据库名", "example": "<数据库名>" },
+          { "name": "USERNAME", "purpose": "数据库用户名（拥有该库，用于迁移与运行）", "example": "<用户名>" },
+          { "name": "PASSWORD", "purpose": "数据库用户口令", "secret": true }
+        ]
+      },
+      "probe": { "path": "docs/probes/game-db.sh" },
+      "container": {
+        "image": "postgres:16-alpine",
+        "ports": [ { "name": "postgres", "port": 5432 } ],
+        "health": { "port": "postgres" },
+        "env": {
+          "POSTGRES_USER": "deongame",
+          "POSTGRES_DB": "deongame",
+          "POSTGRES_PASSWORD": "{{secret.POSTGRES_PASSWORD}}",
+          "PGDATA": "/var/lib/postgresql/data/pgdata"
+        },
+        "generatedSecrets": [ "POSTGRES_PASSWORD" ],
+        "storage": { "path": "/var/lib/postgresql/data", "sizeGi": 2 },
+        "runAs": { "user": 70, "group": 70 },
+        "connection": {
+          "ADDRESS": "{{host}}:{{port.postgres}}",
+          "DATABASE": "deongame",
+          "USERNAME": "deongame",
+          "PASSWORD": "{{secret.POSTGRES_PASSWORD}}"
+        }
+      },
+      "sharing": {
+        "description": "与其他项目共用同一实例时，为本项目单独建库（库名与用户名带项目前缀），本项目只使用自己的库；本项目的测试在自己的库内按 schema（it_*、e2e_*）隔离。"
+      }
+    }
+  ],
+  "secrets": [
+    {
+      "name": "DEAL_CONTROL_KEY",
+      "purpose": "开启“发牌控制”（指定象棋暗子布局与德州扑克牌堆顺序）的密钥，只供开发者测试与独立测试构造确定的局面；不提供时该能力关闭。dev 与 test 分别提供不同的随机长字符串（至少 32 个字符）。",
+      "environments": [ "dev", "test" ],
+      "required": false
+    }
+  ]
+}
