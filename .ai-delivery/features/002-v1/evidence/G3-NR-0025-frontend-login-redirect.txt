@@ -1,0 +1,3 @@
+# 只读诊断：GET $AIDH_SERVICE_WEB_URL/assets/index-Ds34I7Dz.js（被测版本前端包）中登录后与打开大厅时的跳转逻辑摘录
+ister`,flash:i,onRegistered:()=>{a(`注册成功，请登录`),p(`/login`)},onLoggedIn:e=>{a(null),r(e),p(e.currentRoomId?`/rooms/${e.currentRoomId}`:`/lobby`)}});let
+n&&n.currentRoomId&&e===`/lobby`?(p(`/rooms/${n.currentRoomId}`),null)
