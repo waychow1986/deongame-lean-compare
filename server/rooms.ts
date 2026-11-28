@@ -272,6 +272,8 @@ export class RoomManager {
     if (sinceVersion !== undefined && waitMs > 0 && room.version <= sinceVersion) {
       await this.wait(user.id, room.waiters, Math.min(waitMs, LONG_POLL_MAX_MS));
     }
+    // 一手德扑刚结束时，等筹码结算写库完成再返回结果，保证客户端看到结果时余额已计入（FR-P10）
+    await this.requireMember(roomId, user).poker?.settled();
     return this.view(this.requireMember(roomId, user), user.id);
   }
 

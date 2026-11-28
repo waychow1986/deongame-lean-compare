@@ -362,6 +362,8 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
       throw new AppError(400, 'VALIDATION_ERROR', '请输入金额', 'amount');
     }
     room.poker.act(req.user!.id, req.body.type, req.body.amount);
+    // 这一步结束了本手时，等筹码结算写库完成再返回结果（FR-P10）
+    await room.poker.settled();
     return rooms.view(room, req.user!.id);
   });
 

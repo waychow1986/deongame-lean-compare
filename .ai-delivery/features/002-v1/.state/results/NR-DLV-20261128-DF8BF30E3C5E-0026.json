@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "stepId": "S16",
+  "result": "done",
+  "summary": "根因：PokerGame.endHand 先把本手结果 lastHand（net 中 balance 为 null）放进状态并通知长轮询，再异步提交筹码结算事务；房间状态接口与德扑行动接口不等结算完成就返回结果，客户端看到结果后立即读 /api/me 会拿到结算前的余额。这违反设计“可测性约定”中“结算完成后才出现在 lastHand.net 中”，即 TS-44 检查点 11 的症状。核对证据：本会话同样读不到 TS-44-network.json，但新写的集成复现测试在真实数据库上连打 10 手，复现了“结果已发布、余额尚未写入”（例如第 10 手 net=20、balance=null、/api/me 仍为 1000）。这不是余额漏记或重复计入；设计对发布与结算的先后有明确约定，所以按产品缺陷修复。修复只改两处：PokerGame 增加 settled()（结算失败重试用尽后同样兑现），房间状态接口与德扑行动接口返回视图前先等它兑现；象棋的 scoreChanges 本来就在结算后才写入，不受这个根因影响。复现测试的两次运行：修改前，tests/unit/poker-settlement-visibility.test.ts 2 个用例都失败（结算未提交时状态接口已返回结果；重试未结束就返回了结果），tests/integration/poker-settlement.test.ts 失败（多手余额变化与净输赢不符）；修改后两者都通过（约 3.3 秒和 1.1 秒）。随后运行了 lint、typecheck，全量 npm run test:unit（7 个文件、51 个用例，通过，约 4 秒）和全量 npm run test:integration（4 个文件、31 个用例，通过，约 4 秒）。本次没有新写或改动端到端用例；既有端到端用例按要求没有运行，build 也没有在会话里运行，两者由平台和 G3 验证。",
+  "asks": [],
+  "outputs": [
+    "server/pokerGame.ts",
+    "server/rooms.ts",
+    "server/app.ts",
+    "tests/unit/poker-settlement-visibility.test.ts",
+    "tests/integration/poker-settlement.test.ts"
+  ]
+}

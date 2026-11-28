@@ -69,6 +69,8 @@ export class PokerGame {
   private botTimer: NodeJS.Timeout | null = null;
   private botThinking = false;
   private settling = false;
+  /** 进行中的本手结算；对外发布本手结果前等待它完成（设计“可测性约定”：结算完成后才出现在 lastHand.net 中） */
+  private settlement: Promise<void> = Promise.resolve();
   private decks: string[][] = [];
   private balances = new Map<number, number>();
   private disposed = false;
@@ -433,7 +435,12 @@ export class PokerGame {
     this.handStatus = 'result';
     this.settling = true;
     this.opts.onChange();
-    void this.settle(net.filter((x) => x.userId !== null).map((x) => ({ userId: x.userId as number, net: x.net, seat: x.seat })));
+    this.settlement = this.settle(net.filter((x) => x.userId !== null).map((x) => ({ userId: x.userId as number, net: x.net, seat: x.seat })));
+  }
+
+  /** 本手结算（含重试）结束后兑现；没有进行中的结算时立即兑现 */
+  settled(): Promise<void> {
+    return this.settlement;
   }
 
   private async settle(changes: { userId: number; net: number; seat: number }[], updateLastHand = true): Promise<void> {
