@@ -4,7 +4,10 @@
     {
       "name": "web",
       "description": "对战游戏大厅：React 单页应用、/api 接口、象棋盲棋与德州扑克对局引擎（单实例，房间状态在内存）",
-      "build": { "context": ".", "file": "Dockerfile" },
+      "build": {
+        "context": ".",
+        "file": "Dockerfile"
+      },
       "port": 8080,
       "healthPath": "/healthz",
       "exposed": true
@@ -14,16 +17,27 @@
     "errorLogRules": [
       {
         "name": "app-error",
-        "structured": { "field": "level", "values": ["error"], "messageField": "msg" },
+        "kind": "structured",
+        "field": "level",
+        "values": [
+          "error"
+        ],
+        "messageField": "msg",
         "severity": "high"
       },
       {
         "name": "app-fatal",
-        "structured": { "field": "level", "values": ["fatal"], "messageField": "msg" },
+        "kind": "structured",
+        "field": "level",
+        "values": [
+          "fatal"
+        ],
+        "messageField": "msg",
         "severity": "high"
       },
       {
         "name": "node-uncaught",
+        "kind": "pattern",
         "pattern": "^(?<message>(?:Uncaught )?(?:[A-Z][A-Za-z]*)?Error(?: \\[[A-Z_]+\\])?: .*)$",
         "severity": "high"
       }

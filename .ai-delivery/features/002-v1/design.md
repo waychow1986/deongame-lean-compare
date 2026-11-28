@@ -483,9 +483,9 @@ result ──参与者 < 2──▶ waiting（之后需房主再次 start）
 
 - **日志格式**（错误日志识别规则依据，TD-013）：每行一个 JSON 对象，含 `level`（`trace`/`debug`/`info`/`warn`/`error`/`fatal`）、`time`、`msg`，可选 `err`（`type`、`message`、`stack`）、`reqId`、`userId`、`roomId`。客户端错误（4xx）记 `info`；服务端异常（5xx）、结算写库失败、迁移失败、数据库连接失败记 `error`；启动失败与未捕获异常记 `fatal`。
 - **错误日志识别规则**（`docs/deployment.json` 的 `operations.errorLogRules`）：
-  - `app-error`：`structured`，字段 `level` 取值 `error`，消息字段 `msg`，`severity: high`；
-  - `app-fatal`：`structured`，字段 `level` 取值 `fatal`，消息字段 `msg`，`severity: high`；
-  - `node-uncaught`：`pattern` `^(?<message>(?:Uncaught )?(?:[A-Z][A-Za-z]*)?Error(?: \[[A-Z_]+\])?: .*)$`，匹配进程级处理函数来不及接管时 Node 直接打印到 stderr 的非 JSON 异常头行（例如 `TypeError: …`、`Error [ERR_…]: …`）；JSON 日志行以 `{` 开头，不会误中，`severity: high`。
+  - `app-error`：`kind: structured`，字段 `level` 取值 `error`，消息字段 `msg`，`severity: high`；
+  - `app-fatal`：`kind: structured`，字段 `level` 取值 `fatal`，消息字段 `msg`，`severity: high`；
+  - `node-uncaught`：`kind: pattern`，`pattern` 为 `^(?<message>(?:Uncaught )?(?:[A-Z][A-Za-z]*)?Error(?: \[[A-Z_]+\])?: .*)$`，匹配进程级处理函数来不及接管时 Node 直接打印到 stderr 的非 JSON 异常头行（例如 `TypeError: …`、`Error [ERR_…]: …`）；JSON 日志行以 `{` 开头，不会误中，`severity: high`。
   - 规则全文见 `docs/deployment.json`；开发者命令见 `.ai-delivery/features/002-v1/runtime/deployment.json`。
 - **健康**：`GET /healthz`（含数据库 `select 1`）。
 

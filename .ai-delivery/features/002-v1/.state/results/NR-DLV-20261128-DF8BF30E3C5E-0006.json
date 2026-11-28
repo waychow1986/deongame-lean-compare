@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "stepId": "S8",
+  "result": "done",
+  "summary": "按平台校验反馈修正部署声明的错误日志识别规则：每条规则改为带 kind（structured / pattern）的扁平写法（structured 规则直接写 field、values、messageField），design.md 中对应描述同步更新；技术方案其余内容不变。",
+  "asks": [],
+  "outputs": [
+    "docs/deployment.json",
+    ".ai-delivery/features/002-v1/design.md",
+    ".ai-delivery/features/002-v1/.state/results/NR-DLV-20261128-DF8BF30E3C5E-0006.json"
+  ]
+}
